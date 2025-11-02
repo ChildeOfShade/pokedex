@@ -2,16 +2,21 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
+	"io"
+	"math/rand"
+	"net/http"
 	"os"
 	"strings"
+	"time"
 )
 
 // cliCommand stores a command's info and callback
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*Config, []string) error
+	callback    func(*Config, ...string) error
 }
 
 // commands map holds all CLI commands
@@ -44,18 +49,23 @@ func init() {
 			description: "Show Pokémon in a location area",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Attempt to catch a Pokémon by name",
+			callback:    commandCatch,
+		},
 	}
 }
 
 // commandExit closes the program
-func commandExit(cfg *Config, args []string) error {
+func commandExit(cfg *Config, args ...string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
 // commandHelp prints usage info
-func commandHelp(cfg *Config, args []string) error {
+func commandHelp(cfg *Config, args ...string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Available commands:")
 
@@ -98,10 +108,58 @@ func startRepl(cfg *Config) {
 			continue
 		}
 
-		// Pass the remaining words as arguments
-		err := cmd.callback(cfg, words[1:])
+		// Pass remaining words as arguments
+		err := cmd.callback(cfg, words[1:]...)
 		if err != nil {
 			fmt.Println("Error:", err)
 		}
 	}
+}
+
+// ✅ catch command implementation
+func commandCatch(cfg *Config, args ...string) error {
+	if len(args) < 1 {
+		fmt.Println("You must specify a Pokemon name.")
+		return nil
+	}
+
+	name := strings.ToLower(args[0])
+	fmt.Printf("Throwing a Pokeball at %s...\n", name)
+
+	pokemonURL := fmt.Sprintf("https://pokeapi.co/api/v2/pokemon/%s", name)
+	resp, err := http.Get(pokemonURL)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 {
+		fmt.Printf("Could not find pokemon %s\n", name)
+		return nil
+	}
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+
+	var p Pokemon
+	err = json.Unmarshal(body, &p)
+	if err != nil {
+		return err
+	}
+
+	// Catch probability based on base experience
+	rand.Seed(time.Now().UnixNano())
+	chance := rand.Intn(100)
+	difficulty := p.BaseExperience / 10
+
+	if chance > difficulty {
+		fmt.Printf("%s was caught!\n", p.Name)
+		cfg.Caught[p.Name] = p
+	} else {
+		fmt.Printf("%s escaped!\n", p.Name)
+	}
+
+	return nil
 }

@@ -7,7 +7,7 @@ import (
 	"net/http"
 )
 
-// LocationAreaResponse maps the API response
+// LocationAreaResponse maps the /location-area API response
 type LocationAreaResponse struct {
 	Count    int     `json:"count"`
 	Next     *string `json:"next"`
@@ -16,6 +16,12 @@ type LocationAreaResponse struct {
 		Name string `json:"name"`
 		Url  string `json:"url"`
 	} `json:"results"`
+}
+
+// Pokemon maps the /pokemon/<name> API response
+type Pokemon struct {
+	Name           string `json:"name"`
+	BaseExperience int    `json:"base_experience"`
 }
 
 // fetchLocationAreas fetches a page from PokeAPI
@@ -40,7 +46,7 @@ func fetchLocationAreas(url string) (*LocationAreaResponse, error) {
 }
 
 // commandMap shows the next 20 locations
-func commandMap(cfg *Config, args []string) error {
+func commandMap(cfg *Config, args ...string) error {
 	url := "https://pokeapi.co/api/v2/location-area"
 	if cfg.Next != nil {
 		url = *cfg.Next
@@ -62,7 +68,7 @@ func commandMap(cfg *Config, args []string) error {
 }
 
 // commandMapBack shows the previous 20 locations
-func commandMapBack(cfg *Config, args []string) error {
+func commandMapBack(cfg *Config, args ...string) error {
 	if cfg.Previous == nil {
 		fmt.Println("You're on the first page")
 		return nil
@@ -84,7 +90,7 @@ func commandMapBack(cfg *Config, args []string) error {
 }
 
 // commandExplore shows all Pokémon in a location area
-func commandExplore(cfg *Config, args []string) error {
+func commandExplore(cfg *Config, args ...string) error {
 	if len(args) < 1 {
 		fmt.Println("usage: explore <location-area-name>")
 		return nil

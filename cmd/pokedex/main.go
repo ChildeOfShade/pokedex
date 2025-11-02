@@ -13,11 +13,13 @@ type Config struct {
     cache    *pokecache.Cache
     Next     *string
     Previous *string
+    Caught map[string]Pokemon
 }
 
 func main() {
     cfg := &Config{
         cache: pokecache.NewCache(5 * time.Second),
+        Caught: make(map[string]Pokemon),
     }
 
     scanner := bufio.NewScanner(os.Stdin)
@@ -39,7 +41,7 @@ func main() {
         commandName := words[0]
 
         if cmd, ok := commands[commandName]; ok {
-            err := cmd.callback(cfg, words[1:])
+            err := cmd.callback(cfg, words[1:]...)
             if err != nil {
                 fmt.Println("Error:", err)
             }
